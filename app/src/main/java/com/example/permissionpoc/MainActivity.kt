@@ -25,9 +25,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.permissionpoc.model.PermissionInfo
 import com.example.permissionpoc.model.Screen
+import com.example.permissionpoc.util.RiskLevel
 import com.example.permissionpoc.screens.AppsByPermissionScreen
 import com.example.permissionpoc.screens.PermissionsListScreen
 import com.example.permissionpoc.screens.InstallSourcesScreen
+import com.example.permissionpoc.screens.VulnerabilityScanScreen
 import com.example.permissionpoc.ui.theme.PermissionpocTheme
 
 class MainActivity : ComponentActivity() {
@@ -47,6 +49,7 @@ class MainActivity : ComponentActivity() {
 fun MainScreen() {
     var currentScreen by remember { mutableStateOf(Screen.PERMISSIONS_LIST) }
     var selectedPermission by remember { mutableStateOf<PermissionInfo?>(null) }
+    var selectedRiskLevel by remember { mutableStateOf<RiskLevel?>(null) }
 
     Scaffold(
         topBar = {
@@ -57,6 +60,7 @@ fun MainScreen() {
                             Screen.PERMISSIONS_LIST -> "System Permissions"
                             Screen.APPS_BY_PERMISSION -> selectedPermission?.displayName ?: "Apps"
                             Screen.INSTALL_SOURCES -> "Install Sources"
+                            Screen.VULNERABILITY_SCAN -> "Vulnerability Scanner"
                         },
                         fontSize = 18.sp
                     )
@@ -81,6 +85,7 @@ fun MainScreen() {
             TabRow(selectedTabIndex = when (currentScreen) {
                 Screen.PERMISSIONS_LIST, Screen.APPS_BY_PERMISSION -> 0
                 Screen.INSTALL_SOURCES -> 1
+                Screen.VULNERABILITY_SCAN -> 2
             }) {
                 Tab(
                     selected = currentScreen == Screen.PERMISSIONS_LIST || currentScreen == Screen.APPS_BY_PERMISSION,
@@ -92,6 +97,11 @@ fun MainScreen() {
                     onClick = { currentScreen = Screen.INSTALL_SOURCES },
                     text = { Text("Install Sources") }
                 )
+                Tab(
+                    selected = currentScreen == Screen.VULNERABILITY_SCAN,
+                    onClick = { currentScreen = Screen.VULNERABILITY_SCAN },
+                    text = { Text("Vulnerabilities") }
+                )
             }
 
             when (currentScreen) {
@@ -100,6 +110,10 @@ fun MainScreen() {
                         onPermissionClick = { permission ->
                             selectedPermission = permission
                             currentScreen = Screen.APPS_BY_PERMISSION
+                        },
+                        selectedRiskLevel = selectedRiskLevel,
+                        onRiskLevelFilterChange = { riskLevel ->
+                            selectedRiskLevel = riskLevel
                         }
                     )
                 }
@@ -110,6 +124,9 @@ fun MainScreen() {
                 }
                 Screen.INSTALL_SOURCES -> {
                     InstallSourcesScreen()
+                }
+                Screen.VULNERABILITY_SCAN -> {
+                    VulnerabilityScanScreen()
                 }
             }
         }

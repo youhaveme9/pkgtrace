@@ -11,6 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -43,12 +48,17 @@ import com.example.permissionpoc.util.getEnhancedInstallerDisplayName
 import com.example.permissionpoc.util.getInstallLocationInfo
 import com.example.permissionpoc.util.getPermissionCategory
 import com.example.permissionpoc.util.isUpdatedSystemApp
+import com.example.permissionpoc.util.getPermissionRiskLevel
+import com.example.permissionpoc.util.getRiskLevelColor
+import com.example.permissionpoc.util.getRiskLevelDescription
 
 @SuppressLint("QueryPermissionsNeeded")
 @Composable
 fun PermissionsListScreen(
     modifier: Modifier = Modifier,
-    onPermissionClick: (PermissionInfo) -> Unit
+    onPermissionClick: (PermissionInfo) -> Unit,
+    selectedRiskLevel: com.example.permissionpoc.util.RiskLevel? = null,
+    onRiskLevelFilterChange: (com.example.permissionpoc.util.RiskLevel?) -> Unit = {}
 ) {
     val context = LocalContext.current
     var installedApps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
@@ -114,7 +124,8 @@ fun PermissionsListScreen(
                     permissionName = permission,
                     displayName = permission.substringAfterLast('.'),
                     apps = apps.sortedBy { it.appName.lowercase() },
-                    category = getPermissionCategory(permission)
+                    category = getPermissionCategory(permission),
+                    riskLevel = getPermissionRiskLevel(permission)
                 )
             }.sortedBy { it.displayName }
         } catch (e: SecurityException) {
@@ -143,11 +154,33 @@ fun PermissionsListScreen(
         } else if (permissionsList.isEmpty()) {
             Text("No system-level permissions found in installed apps.", modifier = Modifier.padding(16.dp))
         } else {
-            PermissionsList(
-                permissions = permissionsList,
-                onPermissionClick = onPermissionClick,
-                modifier = Modifier.fillMaxSize()
+            // Risk level filter
+            RiskLevelFilter(
+                selectedRiskLevel = selectedRiskLevel,
+                onRiskLevelFilterChange = onRiskLevelFilterChange,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
+            
+            // Filter permissions based on selected risk level
+            val filteredPermissions = if (selectedRiskLevel != null) {
+                permissionsList.filter { it.riskLevel == selectedRiskLevel }
+            } else {
+                permissionsList
+            }
+            
+            if (filteredPermissions.isEmpty()) {
+                Text(
+                    "No permissions found for selected risk level: ${selectedRiskLevel?.name}",
+                    modifier = Modifier.padding(16.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                PermissionsList(
+                    permissions = filteredPermissions,
+                    onPermissionClick = onPermissionClick,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
     }
 }
@@ -167,6 +200,8 @@ fun PermissionsList(permissions: List<PermissionInfo>, onPermissionClick: (Permi
 
 @Composable
 fun PermissionCard(permission: PermissionInfo, onPermissionClick: (PermissionInfo) -> Unit, modifier: Modifier = Modifier) {
+    val riskLevelColor = Color(getRiskLevelColor(permission.riskLevel))
+    
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -189,7 +224,7 @@ fun PermissionCard(permission: PermissionInfo, onPermissionClick: (PermissionInf
                 Icon(
                     imageVector = Icons.Default.Lock,
                     contentDescription = "Permission",
-                    tint = Color(0xFFE53935),
+                    tint = riskLevelColor,
                     modifier = Modifier.size(24.dp)
                 )
                 Column(
@@ -207,14 +242,66 @@ fun PermissionCard(permission: PermissionInfo, onPermissionClick: (PermissionInf
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Text(
+                        text = getRiskLevelDescription(permission.riskLevel),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = riskLevelColor,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
-                Text(
-                    text = "${permission.apps.size} apps",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFFE53935)
-                )
+                Column(
+                    horizontalAlignment = Alignment.End
+                ) {
+                    Text(
+                        text = "${permission.apps.size} apps",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = riskLevelColor
+                    )
+                    Text(
+                        text = permission.riskLevel.name,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = riskLevelColor
+                    )
+                }
             }
+        }
+    }
+}
+
+@Composable
+fun RiskLevelFilter(
+    selectedRiskLevel: com.example.permissionpoc.util.RiskLevel?,
+    onRiskLevelFilterChange: (com.example.permissionpoc.util.RiskLevel?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+    ) {
+        FilterChip(
+            selected = selectedRiskLevel == null,
+            onClick = { onRiskLevelFilterChange(null) },
+            label = { Text("All") },
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        )
+        
+        com.example.permissionpoc.util.RiskLevel.values().forEach { riskLevel ->
+            val riskLevelColor = Color(getRiskLevelColor(riskLevel))
+            FilterChip(
+                selected = selectedRiskLevel == riskLevel,
+                onClick = { onRiskLevelFilterChange(riskLevel) },
+                label = { Text(riskLevel.name) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = riskLevelColor.copy(alpha = 0.2f),
+                    selectedLabelColor = riskLevelColor,
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            )
         }
     }
 }

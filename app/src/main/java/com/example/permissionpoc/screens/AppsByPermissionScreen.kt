@@ -24,6 +24,8 @@ import com.example.permissionpoc.util.SYSTEM_LEVEL_PERMISSIONS
 import com.example.permissionpoc.util.drawableToBitmap
 import com.example.permissionpoc.util.formatDate
 import com.example.permissionpoc.util.InstallChannel
+import com.example.permissionpoc.util.getRiskLevelColor
+import com.example.permissionpoc.util.getRiskLevelDescription
 import androidx.compose.foundation.lazy.LazyColumn as LazyColumnPermissions
 import androidx.compose.foundation.lazy.items as itemsPermissions
 
@@ -71,11 +73,19 @@ fun AppsByPermissionScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    val riskLevelColor = Color(getRiskLevelColor(permission.riskLevel))
                     Text(
                         text = "${permission.apps.size} apps have this permission",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFFE53935),
+                        color = riskLevelColor,
                         modifier = Modifier.padding(top = 8.dp)
+                    )
+                    Text(
+                        text = getRiskLevelDescription(permission.riskLevel),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = riskLevelColor,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
             }

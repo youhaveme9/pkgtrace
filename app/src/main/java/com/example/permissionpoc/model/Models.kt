@@ -1,5 +1,7 @@
 package com.example.permissionpoc.model
 
+import com.example.permissionpoc.util.RiskLevel
+
 data class AppInfo(
     val appName: String,
     val packageName: String,
@@ -19,13 +21,15 @@ data class PermissionInfo(
     val permissionName: String,
     val displayName: String,
     val apps: List<AppInfo>,
-    val category: String
+    val category: String,
+    val riskLevel: RiskLevel
 )
 
 enum class Screen {
     PERMISSIONS_LIST,
     APPS_BY_PERMISSION,
-    INSTALL_SOURCES
+    INSTALL_SOURCES,
+    VULNERABILITY_SCAN
 }
 
 

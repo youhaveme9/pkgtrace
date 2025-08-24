@@ -15,7 +15,7 @@ PkgTrace is an Android app for inspecting installed packages, their installation
   - Install channel detection on Android 11+ (ADB, Play Store, OEM Store, Manual APK, Pre-installed, Pre-installed Updated)
 
 - App details in lists
-  - App icon, name, package, version
+  - Name, package, version
   - Installed from display with channel label
   - Install and last update dates
   - Install location and updated system app indicator
